@@ -1,0 +1,111 @@
+# Zkopíruj jako config.toml a uprav. Tajné klíče sem nepiš – jdou do proměnných prostředí (.env).
+
+[search]
+kinds = ["1+kk", "1+1", "2+kk", "pokoj"]   # "pokoj" = spolubydlení; "2+1" můžeš přidat taky
+target_total = 20000           # ideální cena vč. energií
+max_total = 25000              # tvrdý strop vč. energií
+default_charges = 3000         # odhad energií, když je inzerát neuvádí
+suspicious_below = 11000       # byt levnější než tohle = varování „možný podvod“
+max_metro_m = 1500             # dál od metra už to vyhodí (vzdušnou čarou)
+max_age_days = 21             # Sreality: vyřadí inzeráty vložené dřív (staré, jen „upravené“)
+min_area_m2 = 0
+move_in_by = "2027-01-20"      # „volné od“ později než tohle = penalizace
+exclude_parts = ["Žižkov", "Vršovice"]   # čtvrti v adrese, které nechceš, i když leží v kruhu zóny
+
+# Zóny: kruh kolem středu. Priorita 1 je nejlepší. Klíčová slova se použijí, když inzerát nemá GPS.
+[[zones]]
+name = "Dejvice / P6"
+priority = 1
+bonus = 15
+lat = 50.0990
+lon = 14.3850
+radius_m = 2000
+keywords = ["Dejvice", "Bubeneč", "Střešovice", "Veleslavín", "Vokovice", "Hradčany"]
+psc = ["160", "162"]           # pro inzeráty bez GPS (Bazoš)
+
+[[zones]]
+name = "Holešovice"
+priority = 2
+bonus = 8
+lat = 50.1035
+lon = 14.4370
+radius_m = 1100                # dřív 1400 – sahalo až na Florenc a Nové Město
+keywords = ["Holešovice", "Letná"]
+psc = ["170"]
+
+[[zones]]
+name = "Karlín"
+priority = 2
+bonus = 8
+lat = 50.0935
+lon = 14.4500
+radius_m = 750                 # dřív 1000 – sahalo na Žižkov
+keywords = ["Karlín"]
+psc = ["186"]
+
+[[zones]]
+name = "Vinohrady / Mírák"
+priority = 3
+bonus = 5
+lat = 50.0760
+lon = 14.4440
+radius_m = 1000                # dřív 1300 – sahalo do Vršovic
+keywords = ["Vinohrady"]
+psc = ["120"]
+
+[sources.sreality]
+enabled = true
+max_pages = 2                  # na každý typ (1+kk, 1+1, pokoj); 22 inzerátů/stránka, od nejnovějších
+                               # pro první běh klidně dej 10, ať nasbírá i starší nabídky
+
+[sources.bezrealitky]
+enabled = true
+max_pages = 3
+region_osm_id = "R435514"      # Praha
+
+[sources.bazos]
+enabled = true
+max_pages = 3                  # 20 inzerátů na stránku
+psc = "11000"                  # střed hledání (Praha 1)
+radius_km = 7                  # okruh; zóny se pak filtrují podle PSČ/adresy
+
+[sources.expats]
+enabled = true
+max_pages = 5                  # ~24 inzerátů na stránku, celá Praha (filtr ceny až u nás)
+
+[sources.ulovdomov]
+enabled = true                 # API ud.api.ulovdomov.cz (web se mění na Livendo)
+max_pages = 5                  # 20 inzerátů na stránku, jen výřez mapy kolem tvých zón
+
+[llm]
+enabled = true
+backend = "claude_cli"         # "claude_cli" = Claude Code na tvém předplatném (bez API klíče) | "api"
+claude_bin = "claude"          # cesta k Claude Code, pokud není v PATH
+cli_model = "haiku"            # alias pro `claude --model`; na hodnocení inzerátů stačí, šetří limity
+api_key_env = "ANTHROPIC_API_KEY"   # jen pro backend = "api"
+model = "claude-haiku-5-5"          # jen pro backend = "api"
+max_per_run = 25               # strop LLM volání na jeden běh (první běh najde hodně inzerátů)
+min_rule_score = 45           # LLM dostane jen inzeráty, které prošly pravidly aspoň s tímto skóre
+profile = """
+Jedna osoba, pracující. Hledá dlouhodobý pronájem 1+kk/1+1 v Praze, nástup od ledna.
+Jako alternativu bere i vlastní pokoj ve spolubydlení – to není chyba inzerátu, jen to v shrnutí zmiň.
+Bere i 2+kk, pokud se vejde do rozpočtu (průchozí nebo jen „velký pokoj s kuchyní“ zmiň).
+Rozpočet ideálně 20 000 Kč vč. energií, maximum 25 000 Kč.
+Preferované lokality: viz zóny výše.
+"""
+message_signature = ""       # volitelný podpis pod návrhem zprávy pronajímateli, např. "*— Můj Claude*"
+
+[notion]
+enabled = true
+token_env = "NOTION_TOKEN"
+database_id = ""              # ID tvé Notion databáze Inzeráty (z URL databáze)
+
+[push]
+provider = "none"              # "none" | "ntfy" | "slack" – okamžitý push jen pro top inzeráty
+min_score = 75
+ntfy_topic = ""                # vymysli si dlouhé náhodné jméno, např. "bytovka-8f3k2-x9q"
+slack_webhook_env = "SLACK_WEBHOOK_URL"
+
+[run]
+interval_minutes = 10
+db_path = "bytovka.sqlite"

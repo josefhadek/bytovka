@@ -1,0 +1,18 @@
+config.toml
+.env
+*.sqlite
+debug/
+__pycache__/
+.venv/
+logs/
+.bytovka.lock
+.pytest_cache/
+*.log
+*.zip
+# osobní / stažená data – nikdy do gitu
+/*.html
+/*.curl
+/*.txt
+!requirements.txt
+tests/fixtures/*.html
+.DS_Store
